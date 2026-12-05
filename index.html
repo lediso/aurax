@@ -643,5 +643,3 @@ setInterval(()=>{if(Date.now()-lastRefreshAt>=refreshDelay())smartRefresh(false)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>smartRefresh(true),700)});
 window.addEventListener('focus',()=>{if(Date.now()-lastRefreshAt>12000)smartRefresh(true)});
 window.addEventListener('online',()=>smartRefresh(true));
-})();
-</script></body></html>
