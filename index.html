@@ -43,6 +43,25 @@ svg{width:100%;height:70px}
 #app details summary{cursor:pointer;color:var(--ac);padding:6px 0}
 #app button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:480px){#app .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#app .grid button{font-size:12px;padding:9px 6px}#app .card{padding:13px}}
+
+/* AURAX responsive pass */
+html{min-width:320px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden;min-height:100svh}
+header,main,#evbar{width:min(100%,1040px)}
+main{padding-left:clamp(12px,2.4vw,24px);padding-right:clamp(12px,2.4vw,24px)}
+#app{min-width:0}
+#app .card{min-width:0;overflow-wrap:anywhere}
+#app input,#app select,#app textarea{min-width:0}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{min-height:42px}
+#app .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+#app .row>div{min-width:0}
+@media(min-width:900px){header{padding-left:24px;padding-right:24px}#app .grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}#app>.card{margin-bottom:16px}}
+@media(max-width:680px){header{padding:10px 12px;gap:8px}main{padding:0 10px 12px}#evbar{padding:0 10px!important}.card{padding:13px;border-radius:15px}nav{padding-left:2px;padding-right:2px}nav a{padding:5px 10px;min-width:58px}#app .row{align-items:flex-start}#app .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){body{font-size:14px}header{padding-left:8px;padding-right:8px}header button{padding:8px;font-size:12px}#app .card{padding:11px}#app .grid{gap:7px}#app .grid div{padding:8px}#app .grid b{font-size:15px}nav a{font-size:10px;padding:4px 8px;min-width:54px}}
+@media(hover:none){button:active{transform:scale(.985)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style></head><body>
 <header><div class="logo">AURAX</div><div><button id="mode" title="Formato saldo">Auto</button> <button id="an" title="Animazioni">✨</button> <button id="out" hidden>Esci</button></div></header>
 <div id="evbar" style="max-width:760px;margin:auto;padding:0 16px"></div><main id="app"><div class="card mu">Caricamento AURAX…</div></main>
@@ -131,7 +150,7 @@ async function loadMarket(){if(mkBusy||!sb||!me)return;mkBusy=1;try{await sb.rpc
 MK.list=l.data;MK.st=s.data||{fee_bps:50};MK.pos=p.data||[];MK.tr=t.data||[];MK.tf=MK.tf||'1G';MK.ty=MK.ty||'c';
 if(view==='market'&&mk){const T={'1G':[24,15],'1S':[168,120],'1M':[720,720],'1A':[8760,1440]}[MK.tf],r=await sb.rpc('market_candles',{p_company:mk,p_hours:T[0],p_bucket:T[1]});MK.cs=MK.cs||{};MK.cs[mk]=r.data||[]}
 if(['market','portfolio'].includes(view)&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))paint()}catch(e){if(!MK.list)$('#app').innerHTML='<div class="card"><h2>Mercati non attivi</h2><div class="mu">Esegui schema_v3_markets.sql su Supabase. ('+esc(e.message)+')</div></div>'}finally{mkBusy=0}}
-setInterval(()=>{if(me&&ready>2&&!document.hidden&&['market','portfolio'].includes(view))loadMarket()},30000);
+
 
 const TH=[['Void','#07060c','#100e1b','#1a1730','#2b2650','#ece9ff','#9a94c4','#8b5cf6','#e879f9'],['Royal','#0a0804','#14100a','#201a10','#3a2f17','#f5ecd6','#b3a47c','#d4a017','#fbbf24'],['Cyber','#06040f','#0f0a1f','#1a1033','#3b1d6b','#f0e8ff','#a58bd6','#e11d9a','#22d3ee'],['Light','#f6f4ff','#ffffff','#ece8ff','#d6cffa','#1b1535','#5f5890','#6d3ae0','#c026d3'],['Midnight Blue','#050a1a','#0a1329','#122042','#1f3566','#e6eeff','#8ea2cf','#3b82f6','#38bdf8'],['Crimson','#0c0405','#170a0c','#251014','#4a1a22','#ffe9ec','#c48b94','#dc2626','#fb7185'],['Emerald','#040c08','#09160f','#10261a','#1b4a31','#e6fff0','#86c4a0','#10b981','#34d399'],['Arctic','#0b1118','#121b25','#1b2835','#2f4256','#eaf4ff','#9bb3c9','#7dd3fc','#e0f2fe'],['Sunset','#0f0508','#1c0b10','#2e1219','#5a2430','#fff0e6','#d9a38c','#f97316','#c026d3'],['Monochrome','#070707','#111111','#1c1c1c','#333333','#f2f2f2','#999999','#e5e5e5','#a3a3a3'],['Plasma','#05030f','#0d0720','#170e3a','#2e1a78','#efe9ff','#a597e0','#7c3aed','#ec4899'],['Retro Terminal','#020a03','#041208','#07200d','#0f4a1c','#c8ffd4','#5fae74','#22c55e','#86efac'],['Luxury','#0b0906','#15120d','#221d15','#40362a','#f7efe0','#bfae8d','#e6c27a','#d4a017'],['Ghost','#0a0a0c','#0f0f12','#16161a','#222228','#e8e8ee','#85858f','#8b8ba7','#a1a1b5'],['Aurora','#030a10','#08161f','#0e2631','#1a4a52','#e8fff8','#8fc9bd','#2dd4bf','#a78bfa']];
 const DS={theme:'Void',c1:'',c2:'',glow:100,rad:18,dens:'n',anim:'on',hov:true,perf:false,order:['wallet','respect','daily','crown','goals','stats','recent'],hide:[]};
@@ -348,7 +367,7 @@ const adminSocial=()=>{const s=FX.soc;if(!s)return '';const rw=s.rewards||{};ret
 ${s.reports.map(r=>`<div class="row"><div style="flex:1"><b>${esc(r.kind)}</b> da @${esc(r.reporter)}<div class="mu" style="font-size:12px">${esc(r.snippet||r.ref)} — ${esc(r.reason)}</div></div><div><button data-mh="${r.kind}|${r.ref}">Nascondi</button> <button data-mc="${r.kind}|${r.ref}">Ignora</button></div></div>`).join('')||'<div class="mu">Nessuna segnalazione aperta.</div>'}
 <input id="mm_u" placeholder="Utente da silenziare (username)"><input id="mm_h" type="number" placeholder="Ore (default 24)"><input id="mm_r" placeholder="Motivo (obbligatorio)"><button id="mm_b">SILENZIA</button><div class="mu" style="font-size:12px">I contenuti nascosti non vengono cancellati e si possono ripristinare.</div></div>
 <div class="card"><h2>AURAX Rewards · configurazione</h2>Periodo <select id="rw_d"><option value="7" ${rw.period_days===7?'selected':''}>7 giorni</option><option value="10" ${rw.period_days===10?'selected':''}>10 giorni</option></select>Premio Aura per categoria <input id="rw_a" type="number" value="${rw.aura_prize}">Premio RP <input id="rw_r" type="number" value="${rw.rp_prize}"><button class="pri" id="rw_s">SALVA</button><div class="mu" style="font-size:12px">I premi in Aura sono pagati dal Community Fund.</div></div>`};
-setInterval(()=>{if(me&&ready>2&&!document.hidden&&view==='social'&&SOC.tab==='chat')loadSocial()},8000);
+
 function wire(){if(['market','portfolio'].includes(view)){document.querySelectorAll('[data-co]').forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc('cancel_order',{p_id:b.dataset.co});if(error)toast(SE[error.message]||error.message);else{toast('Ordine annullato');try{await refresh()}catch(e){}loadOrders()}});
 if($('#lo_b')){const go=async side=>{const q=Math.floor(+$('#lo_q').value),pr=+$('#lo_p').value;if(!(q>0)||!(pr>0))return toast('Quantità e prezzo limite richiesti');const{error}=await sb.rpc('place_limit_order',{p_company:mk,p_side:side,p_qty:q,p_limit:pr,p_key:crypto.randomUUID()});if(error)toast(SE[error.message]||error.message);else{toast('Ordine limite inserito');try{await refresh()}catch(e){}loadOrders()}};$('#lo_b').onclick=()=>go('buy');$('#lo_s').onclick=()=>go('sell')}}
 if(view==='social'||view==='user'){const sx=async(fn,a,ok)=>{const{error}=await sb.rpc(fn,a);if(error)toast(SE[error.message]||'Errore: '+error.message);else{if(ok)toast(ok);loadSocial()}},g=id=>document.querySelector(id);
@@ -459,7 +478,7 @@ async function loadBattle(){
 }
 async function loadCourt(){
   if(!me||CC.loading)return; CC.loading=true;
-  try{const r=await sb.from('court_cases_v').select('*').order('created_at',{ascending:false}).limit(50);if(r.error)throw r.error;CC.items=r.data||[]}
+  try{const r=await sb.from('aurax_court_cases_v').select('*').order('created_at',{ascending:false}).limit(50);if(r.error)throw r.error;CC.items=r.data||[]}
   catch(e){toast('Community Court: '+hubMsg(e))}
   CC.loading=false;
 }
@@ -494,41 +513,55 @@ V.battle=()=>{
 };
 V.court=()=>{
   const rows=CC.items.map(c=>{
-    const mine=c.author===me,target=c.defendant===me,open=c.status==='open',yes=+c.weight_a||0,no=+c.weight_b||0;
+    const mine=c.proposer===me,target=c.target===me,open=c.status==='open';
+    const yes=+c.votes_yes||0,no=+c.votes_no||0;
     const remaining=Math.max(0,new Date(c.closes_at)-Date.now());
-    const time=remaining?Math.ceil(remaining/60000)+' min': 'votazione in chiusura';
+    const time=remaining?Math.ceil(remaining/60000)+' min':'votazione in chiusura';
+    const status={open:'Votazione aperta',approved:'Approvata',rejected:'Respinta',dismissed:'Archiviata'}[c.status]||c.status;
+    const canAppeal=!open&&target&&c.status==='approved'&&c.penalty_applied&&c.appeal_until&&new Date(c.appeal_until)>Date.now();
     return `<div class="card" id="court-${c.id}">
-      <div class="row"><div><b>${esc(c.title)}</b><div class="mu">Proposta di @${esc(c.author_name||nm(c.author))} · contro @${esc(c.defendant_name||nm(c.defendant))}</div></div><span class="pill">${open?'Votazione aperta':esc(c.status)}</span></div>
-      <p>${esc(c.summary)}</p><div class="grid"><div>Penalità proposta<b>${fmt(+c.penalty_amount||0)}</b></div><div>Voti<b>${c.votes_count||0} / ${c.quorum_required||'—'}</b></div><div>Favorevoli<b>${yes}</b></div><div>Contrari<b>${no}</b></div></div>
-      <div class="mu">Tempo: ${time}${c.evidence_url?` · <a href="${esc(c.evidence_url)}" target="_blank" rel="noopener">Apri prove</a>`:''}</div>
-      ${open&&!mine&&!target&&!c.my_vote?`<div class="grid" style="margin-top:10px"><button class="pri" data-cvote="A" data-cid="${c.id}">FAVOREVOLE</button><button data-cvote="B" data-cid="${c.id}">CONTRARIO</button></div>`:c.my_vote?`<div class="mu">Hai votato: ${c.my_vote==='A'?'favorevole':'contrario'}</div>`:''}
-      ${!open&&target&&c.status==='closed'&&c.penalty_applied?`<button data-cap="${c.id}" style="margin-top:8px">Presenta ricorso</button>`:''}
-      ${c.ruling?`<div class="mu" style="margin-top:8px">${esc(c.ruling)}</div>`:''}
+      <div class="row"><div><b>Proposta di @${esc(c.proposer_name||nm(c.proposer))}</b><div class="mu">Contro @${esc(c.target_name||nm(c.target))}</div></div><span class="pill">${status}</span></div>
+      <p>${esc(c.reason)}</p><div class="grid"><div>Penalità proposta<b>${fmt(+c.penalty_amount||0)}</b></div><div>Voti<b>${c.votes_count||0} / ${c.quorum_required||'—'}</b></div><div>Favorevoli<b>${yes}</b></div><div>Contrari<b>${no}</b></div></div>
+      <div class="mu">${open?'Tempo rimasto: '+time:'Esito: '+esc(c.result||'—')}${c.evidence_url?` · <a href="${esc(c.evidence_url)}" target="_blank" rel="noopener noreferrer">Apri prove</a>`:''}</div>
+      ${open&&!mine&&!target&&!c.my_vote?`<div class="grid" style="margin-top:10px"><button class="pri" data-cvote="yes" data-cid="${c.id}">FAVOREVOLE</button><button data-cvote="no" data-cid="${c.id}">CONTRARIO</button></div>`:c.my_vote?`<div class="mu">Hai votato: ${c.my_vote==='yes'?'favorevole':'contrario'}</div>`:''}
+      ${canAppeal?`<button data-cap="${c.id}" style="margin-top:8px">PRESENTA RICORSO</button>`:''}
     </div>`;
   }).join('');
   return `<div class="card"><h2>⚖️ Community Court</h2><p class="mu">Una proposta può chiedere una penalità in Aura a un utente. Votazione di 15 minuti, quorum pari al 25% degli account registrati e un voto per account. Proponente e destinatario non votano.</p>
-    <input id="ctarget" placeholder="Username dell’utente coinvolto" autocomplete="off">
-    <input id="camount" type="number" min="1" placeholder="Aura da sottrarre">
+    <input id="ctarget" placeholder="Username dell’utente coinvolto" autocomplete="off" autocapitalize="none">
+    <input id="camount" type="number" min="1" step="1" inputmode="numeric" placeholder="Aura da sottrarre">
     <textarea id="creason" rows="3" maxlength="600" placeholder="Motivazione obbligatoria (10–600 caratteri)"></textarea>
     <input id="cevidence" maxlength="1000" placeholder="Link alle prove (facoltativo)">
-    <div class="mu">Puoi creare massimo 3 proposte nelle ultime 24 ore. Le decisioni approvate vengono registrate nello storico. Un ricorso può essere presentato dal destinatario.</div>
+    <div class="mu">Puoi creare massimo 3 proposte nelle ultime 24 ore. Le decisioni approvate vengono registrate nello storico. Un ricorso può essere presentato dal destinatario entro 24 ore.</div>
     <button class="pri" id="ccreate">PRESENTA PROPOSTA</button></div>
     <div class="card"><h2>Registro dei casi</h2><button id="cload">Aggiorna casi</button></div>${rows||'<div class="card mu">Nessuna proposta disponibile.</div>'}`;
 };
+async function findProfileId(raw){
+  const username=String(raw||'').trim().replace(/^@/,'').toLowerCase();
+  if(!/^[a-z0-9_.-]{2,32}$/.test(username))return null;
+  const {data,error}=await sb.rpc('aurax_find_profile',{p_username:username});
+  if(error)throw error;
+  return data||null;
+}
 async function wireHub(){
   if(view==='battle'){
     const refreshBattle=async()=>{await loadBattle();if(view==='battle')paint()};
     $('#bload')?.addEventListener('click',refreshBattle);
     $('#bcreate')?.addEventListener('click',async()=>{
-      const username=$('#bopp').value.trim().replace(/^@/,'').toLowerCase();
-      const opp=ids().find(i=>nm(i).toLowerCase()===username);
-      const mode=$('#bmode').value,dur=$('#bdur').value,stake=Math.max(0,Math.floor(+$('#bstake').value||0));
-      if(!opp)return toast('Username non trovato');if(opp===me)return toast('Non puoi sfidare te stesso');
-      if(mode==='friendly'&&stake!==0)return toast('Le sfide amichevoli non prevedono puntate');
-      if(stake>bal(me))return toast('Saldo insufficiente');
-      const{data,error}=await sb.rpc('battle_challenge',{p_opp:opp,p_mode:mode,p_dur:dur,p_stake:stake,p_key:crypto.randomUUID(),p_class:'balanced'});
-      if(error)return toast('Sfida non inviata: '+hubMsg(error));
-      toast('Sfida inviata!');await loadBattle();paint();
+      const btn=$('#bcreate');if(btn.disabled)return;
+      btn.disabled=true;
+      try{
+        const opp=await findProfileId($('#bopp').value);
+        const mode=$('#bmode').value,dur=$('#bdur').value,stake=Math.floor(Number($('#bstake').value)||0);
+        if(!opp){toast('Username non trovato: controlla come è scritto');return}
+        if(opp===me){toast('Non puoi sfidare te stesso');return}
+        if(!Number.isSafeInteger(stake)||stake<0){toast('Puntata non valida');return}
+        if(mode==='friendly'&&stake!==0){toast('Le sfide amichevoli non prevedono puntate');return}
+        if(stake>bal(me)){toast('Saldo insufficiente');return}
+        const{error}=await sb.rpc('battle_challenge',{p_opp:opp,p_mode:mode,p_dur:dur,p_stake:stake,p_key:crypto.randomUUID(),p_class:'balanced'});
+        if(error){toast('Sfida non inviata: '+hubMsg(error));return}
+        toast('Sfida inviata!');await loadBattle();if(view==='battle')paint();
+      }catch(e){toast('Sfida non inviata: '+hubMsg(e))}finally{btn.disabled=false}
     });
     document.querySelectorAll('[data-baccept]').forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await sb.rpc('battle_respond',{p_id:b.dataset.baccept,p_accept:true});if(error)toast(hubMsg(error));else toast('Duello iniziato');await loadBattle();paint()});
     document.querySelectorAll('[data-bdecline]').forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc('battle_respond',{p_id:b.dataset.bdecline,p_accept:false});if(error)toast(hubMsg(error));else toast('Sfida rifiutata');await loadBattle();paint()});
@@ -539,18 +572,29 @@ async function wireHub(){
   if(view==='court'){
     $('#cload')?.addEventListener('click',async()=>{await loadCourt();paint()});
     const ccreate=$('#ccreate');ccreate?.addEventListener('click',async()=>{
-      const username=$('#ctarget').value.trim().replace(/^@/,'').toLowerCase();
-      const target=ids().find(i=>nm(i).toLowerCase()===username),amount=Math.floor(($('#camount').value));
-      const reason=$('#creason').value.trim(),evidence=$('#cevidence').value.trim();
-      if(!target)return toast('Utente coinvolto non trovato');if(target===me)return toast('Non puoi proporre una penalità per te stesso');
-      if(!(amount>0))return toast('Inserisci una quantità valida');if(reason.length<10)return toast('Motivazione troppo breve');
-      ccreate.disabled=true;
-      const{data,error}=await sb.rpc('court_open_penalty',{p_def:target,p_amount:amount,p_reason:reason,p_evidence:evidence||null,p_key:crypto.randomUUID()});
-      if(error)toast('Proposta non creata: '+hubMsg(error));else{toast('Proposta pubblicata');await loadCourt();paint()}
-      ccreate.disabled=false;
+      if(ccreate.disabled)return;ccreate.disabled=true;
+      try{
+        const target=await findProfileId($('#ctarget').value),amount=Number($('#camount').value);
+        const reason=$('#creason').value.trim(),evidence=$('#cevidence').value.trim();
+        if(!target){toast('Utente coinvolto non trovato: controlla lo username');return}
+        if(target===me){toast('Non puoi proporre una penalità per te stesso');return}
+        if(!Number.isSafeInteger(amount)||amount<=0){toast('Inserisci una quantità valida');return}
+        if(reason.length<10||reason.length>600){toast('La motivazione deve contenere 10–600 caratteri');return}
+        if(evidence.length>1000){toast('Link alle prove troppo lungo');return}
+        const{error}=await sb.rpc('aurax_court_open_penalty',{p_target:target,p_amount:amount,p_reason:reason,p_evidence:evidence||null,p_key:crypto.randomUUID()});
+        if(error){toast('Proposta non creata: '+hubMsg(error));return}
+        toast('Proposta pubblicata');await loadCourt();if(view==='court')paint();
+      }catch(e){toast('Proposta non creata: '+hubMsg(e))}finally{ccreate.disabled=false}
     });
-    document.querySelectorAll('[data-cvote]').forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await sb.rpc('court_vote',{p_case:b.dataset.cid,p_side:b.dataset.cvote,p_comment:null});if(error)toast(hubMsg(error));else toast('Voto registrato');await loadCourt();paint()});
-    document.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const reason=prompt('Motivo del ricorso (minimo 10 caratteri):');if(!reason||reason.trim().length<10)return;const{error}=await sb.rpc('court_appeal',{p_case:b.dataset.cap,p_reason:reason.trim()});if(error)toast(hubMsg(error));else toast('Ricorso inviato');});
+    document.querySelectorAll('[data-cvote]').forEach(b=>b.onclick=async()=>{
+      if(b.disabled)return;b.disabled=true;
+      try{const{error}=await sb.rpc('aurax_court_vote',{p_case:b.dataset.cid,p_side:b.dataset.cvote});if(error)toast('Voto non registrato: '+hubMsg(error));else toast('Voto registrato');await loadCourt();if(view==='court')paint()}
+      catch(e){toast('Voto non registrato: '+hubMsg(e))}finally{b.disabled=false}
+    });
+    document.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{
+      const reason=prompt('Motivo del ricorso (10–600 caratteri):');if(!reason||reason.trim().length<10||reason.trim().length>600)return;
+      b.disabled=true;try{const{error}=await sb.rpc('aurax_court_appeal',{p_case:b.dataset.cap,p_reason:reason.trim()});if(error)toast('Ricorso non inviato: '+hubMsg(error));else{toast('Ricorso inviato');await loadCourt();if(view==='court')paint()}}catch(e){toast('Ricorso non inviato: '+hubMsg(e))}finally{b.disabled=false}
+    });
   }
 }
 
@@ -576,9 +620,28 @@ addEventListener('hashchange',()=>ready>2&&render());
 sb=supabase.createClient(C.url,C.key);let ch=null,tm=null;
 const start=async s=>{if(!s){me=null;ready=0;if(ch){sb.removeChannel(ch);ch=null}return authScr()}me=s.user.id;$('#out').hidden=false;try{await loadSettings()}catch(e){}
 try{await refresh()}catch(e){$('#app').innerHTML='<div class="card"><h2>Errore database</h2><div class="mu">Impossibile leggere i dati. Hai eseguito lo schema SQL? ('+esc(e.message)+')</div></div>';return}
-ready=3;onData();if(ch)return;const deb=()=>{clearTimeout(tm);tm=setTimeout(()=>refresh().then(onData).catch(()=>{}),400)};
-ch=sb.channel('aurax').on('postgres_changes',{event:'*',schema:'public',table:'wallets'},deb).on('postgres_changes',{event:'INSERT',schema:'public',table:'transactions'},p=>{const t=p.new;if(t.to_id===me&&t.from_id&&t.from_id!==me)refresh().then(()=>{fx(t.type);toast(`Hai ricevuto ${fmt(+t.amount)} da ${t.anon?'Anonimo':'@'+nm(t.from_id)}`);onData()}).catch(()=>{})}).subscribe()};
+ready=3;onData();if(ch)return;const deb=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(view==='battle')loadBattle().then(()=>{if(view==='battle')paint()});else if(view==='court')loadCourt().then(()=>{if(view==='court')paint()});else smartRefresh(true)},400)};
+ch=sb.channel('aurax').on('postgres_changes',{event:'*',schema:'public',table:'wallets'},deb).on('postgres_changes',{event:'INSERT',schema:'public',table:'transactions'},p=>{const t=p.new;if(t.to_id===me&&t.from_id&&t.from_id!==me)refresh().then(()=>{fx(t.type);toast(`Hai ricevuto ${fmt(+t.amount)} da ${t.anon?'Anonimo':'@'+nm(t.from_id)}`);onData()}).catch(()=>{})}).on('postgres_changes',{event:'*',schema:'public',table:'battles'},p=>{if(view==='battle')deb()}).on('postgres_changes',{event:'*',schema:'public',table:'aurax_court_cases'},p=>{if(view==='court')deb()}).on('postgres_changes',{event:'*',schema:'public',table:'aurax_court_votes'},p=>{if(view==='court')deb()}).subscribe()};
 sb.auth.onAuthStateChange((ev,s)=>{if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(ev))setTimeout(()=>start(s),0)});
 $('#out').onclick=()=>sb.auth.signOut();
-setInterval(()=>{if(me&&ready>2&&!document.hidden)refresh().then(onData).catch(()=>{})},30000)})();
+let refreshBusy=false,lastRefreshAt=0;
+const smartRefresh=async(force=false)=>{
+  if(!me||ready<=2||document.hidden||!navigator.onLine||refreshBusy)return;
+  const active=document.activeElement;
+  if(!force&&active&&['INPUT','TEXTAREA','SELECT'].includes(active.tagName))return;
+  refreshBusy=true;lastRefreshAt=Date.now();
+  try{
+    if(view==='battle'){await loadBattle();if(view==='battle')paint()}
+    else if(view==='court'){await loadCourt();if(view==='court')paint()}
+    else if(view==='social'){await loadSocial()}
+    else if(view==='market'||view==='portfolio'){await loadMarket()}
+    else{await refresh();onData()}
+  }catch(e){}finally{refreshBusy=false}
+};
+const refreshDelay=()=>view==='social'&&SOC.tab==='chat'?8000:(view==='battle'||view==='court'?15000:45000);
+setInterval(()=>{if(Date.now()-lastRefreshAt>=refreshDelay())smartRefresh(false)},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>smartRefresh(true),700)});
+window.addEventListener('focus',()=>{if(Date.now()-lastRefreshAt>12000)smartRefresh(true)});
+window.addEventListener('online',()=>smartRefresh(true));
+})();
 </script></body></html>
