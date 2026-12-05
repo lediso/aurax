@@ -38,6 +38,11 @@ svg{width:100%;height:70px}
 #app>*{animation:inn .3s both}@keyframes inn{from{opacity:0;transform:translateY(8px)}}.hov button:hover,.hov .row:hover{filter:brightness(1.18)}
 .noanim *,.noanim *::before{animation:none!important;transition:none!important}.redanim #app>*{animation-duration:.1s}body.perf{background:var(--bg)}.perf .card,.perf nav{backdrop-filter:none}
 .crown{border-color:var(--gd);box-shadow:0 0 calc(24px*var(--glow)) color-mix(in srgb,var(--gd) 40%,transparent)}.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+#app textarea{width:100%;max-width:100%;margin:4px 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:inherit;resize:vertical}
+#app details summary{cursor:pointer;color:var(--ac);padding:6px 0}
+#app button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:480px){#app .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#app .grid button{font-size:12px;padding:9px 6px}#app .card{padding:13px}}
 </style></head><body>
 <header><div class="logo">AURAX</div><div><button id="mode" title="Formato saldo">Auto</button> <button id="an" title="Animazioni">✨</button> <button id="out" hidden>Esci</button></div></header>
 <div id="evbar" style="max-width:760px;margin:auto;padding:0 16px"></div><main id="app"><div class="card mu">Caricamento AURAX…</div></main>
@@ -48,7 +53,7 @@ svg{width:100%;height:70px}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RK=[['Aura ErFaina',0,'#9a94c4'],['Aura NPC',1e3,'#a78bfa'],['Aura Basic',1e4,'#8b5cf6'],['Aura Aurica',1e5,'#c084fc'],['Aura Nera',1e6,'#e879f9'],['Aura Leone',1e7,'#f472b6'],['Aura Epsteiniana',1e8,'#fbbf24'],['Aura Figlio di Jack',1e9,'#f59e0b'],['Aura Negus',1e10,'#fb923c'],['Aura Sovrumana',1e11,'#facc15'],['Re Certificato Aurico',1e12,'#fde047']];
 const UN=[[1e24,'YottaAura'],[1e21,'ZettaAura'],[1e18,'ExaAura'],[1e15,'PetaAura'],[1e12,'TeraAura'],[1e9,'GigaAura'],[1e6,'MegaAura'],[1e3,'KilAura']];
-const TABS=[['home','◈','Home'],['donate','✦','Dona'],['earn','＋','Guadagna'],['market','◬','Mercati'],['portfolio','▣','Portfolio'],['wallet','◉','Wallet'],['crown','♔','Crown'],['settings','⚙','Impostazioni'],['fiscal','⚖','Fiscal'],['respect','★','Respect'],['corps','🏢','Aziende'],['econ','◍','AEI'],['events','⚡','Eventi'],['titles','🎖','Titoli'],['social','💬','Social'],['rewards','🏅','Rewards'],['board','▲','Classifica'],['feed','≋','Feed'],['ranks','♛','Ranghi'],['economy','◔','Economia']];
+const TABS=[['home','◈','Home'],['donate','✦','Dona'],['earn','＋','Guadagna'],['market','◬','Mercati'],['portfolio','▣','Portfolio'],['wallet','◉','Wallet'],['crown','♔','Crown'],['settings','⚙','Impostazioni'],['fiscal','⚖','Fiscal'],['respect','★','Respect'],['corps','🏢','Aziende'],['econ','◍','AEI'],['events','⚡','Eventi'],['titles','🎖','Titoli'],['social','💬','Social'],['rewards','🏅','Rewards'],['board','▲','Classifica'],['feed','≋','Feed'],['ranks','♛','Ranghi'],['economy','◔','Economia'],['battle','⚔️','Aura Battle'],['court','⚖️','Community Court']];
 const MODES=['Auto','Full','Compact','Scientific'];
 let mode='Auto',anim=true,users={},txs=[],me=null,sb=null,ECO={},ES={},mk=null,MK={},mkBusy=0,SOC={tab:'feed',ch:'global'},RW=null,MK2={},un=null,cp=null,CX={},CF='Valore',TS=null,EC=null,OB=null,RS=null,EH=null,FS=null,FX={},sid=null,CR=null,MS=null,GL=[],BT={},MSL=0,lastB,WF={r:'7g',d:'all',t:'all',p:'all'},B={},R={},D={},N={},ready=0,sel=null,view='home',filt='Saldo';
 try{mode=localStorage.getItem('ax_m')||'Auto';anim=localStorage.getItem('ax_a')!=='0'}catch(e){}
@@ -422,9 +427,139 @@ if(!sel)return toast('Scegli un destinatario');if(!(amt>0)||amt>1e15)return toas
 $('#go').disabled=true;const{error}=await sb.rpc('transfer_aura',{p_to:sel,p_amount:amt,p_type:type,p_msg:$('#msg').value.slice(0,140),p_public:!$('#priv').checked,p_anon:$('#anon').checked,p_key:crypto.randomUUID()});
 if(error)toast(ERR[error.message]||'Donazione non riuscita: '+error.message);else{fx(type);toast(`Inviati ${fmt(amt)} a @${nm(sel)}`);$('#amt').value='';$('#msg').value='';try{await refresh()}catch(e){}onData()}
 $('#go').disabled=false;sum()}}
+
+// ===== AURAX HUB: AURA BATTLE + COMMUNITY COURT =====
+let AB={items:[],logs:{},loading:false}, CC={items:[],loading:false};
+const hubErr={
+  invalid_opponent:'Utente non valido', blocked:'Non puoi sfidare questo utente',
+  invalid_stake:'Puntata non valida', insufficient_funds:'Saldo insufficiente',
+  rate_limited:'Hai raggiunto il limite di sfide', invalid_battle:'Sfida non valida o scaduta',
+  not_active:'Duello non attivo', not_your_turn:'Non è il tuo turno',
+  no_energy:'Energia insufficiente', invalid_move:'Mossa non valida',
+  invalid_target:'Utente coinvolto non valido', invalid_amount:'Importo non valido',
+  invalid_text:'Controlla titolo e motivazione', daily_limit:'Hai già creato 3 proposte nelle ultime 24 ore',
+  already_voted:'Hai già votato', forbidden:'Non puoi votare questo caso',
+  no_quorum:'Quorum non raggiunto', insufficient_target_funds:'L’utente non ha più Aura sufficienti'
+};
+const hubMsg=e=>hubErr[e?.message]||e?.message||'Operazione non riuscita';
+const durLabel=d=>({quick:'Rapido · 1:30',standard:'Standard · 2:30',competitive:'Esteso · 3:30'}[d]||d);
+const battleStatus=s=>({pending:'In attesa',active:'In corso',finished:'Concluso',declined:'Rifiutato',cancelled:'Annullato',expired:'Scaduto'}[s]||s);
+async function loadBattle(){
+  if(!me||AB.loading)return; AB.loading=true;
+  try{
+    const r=await sb.from('battles').select('*').or(`challenger.eq.${me},opponent.eq.${me}`).order('created_at',{ascending:false}).limit(30);
+    if(r.error)throw r.error; AB.items=r.data||[];
+    const active=AB.items.filter(x=>x.status==='active').slice(0,5);
+    for(const b of active){
+      const l=await sb.from('battle_log').select('*').eq('battle_id',b.id).order('id');
+      AB.logs[b.id]=l.error?[]:(l.data||[]);
+    }
+  }catch(e){toast('Aura Battle: '+hubMsg(e))}
+  AB.loading=false;
+}
+async function loadCourt(){
+  if(!me||CC.loading)return; CC.loading=true;
+  try{const r=await sb.from('court_cases_v').select('*').order('created_at',{ascending:false}).limit(50);if(r.error)throw r.error;CC.items=r.data||[]}
+  catch(e){toast('Community Court: '+hubMsg(e))}
+  CC.loading=false;
+}
+V.battle=()=>{
+  const rows=AB.items.map(b=>{
+    const mine=b.challenger===me,other=mine?b.opponent:b.challenger,idx=mine?1:2;
+    const hp=b.hp||[100,100],en=b.en||[40,40],myhp=hp[idx-1]||0,oppHp=hp[2-idx]||0;
+    const logs=AB.logs[b.id]||[];
+    const canMove=b.status==='active'&&b.turn_actor===idx;
+    return `<div class="card" id="battle-${b.id}">
+      <div class="row"><div><b>@${esc(nm(other))}</b><div class="mu">${b.mode==='friendly'?'Amichevole':'Competitiva'} · ${durLabel(b.duration)}</div></div><span class="pill">${battleStatus(b.status)}</span></div>
+      ${b.status==='active'?`<div class="grid"><div>Tu · HP<b>${myhp}/100</b><div class="bar"><i style="width:${myhp}%"></i></div><span class="mu">EN ${en[idx-1]} · Speciali ${(b.sp||[2,2])[idx-1]}</span></div><div>Avversario · HP<b>${oppHp}/100</b><div class="bar"><i style="width:${oppHp}%"></i></div><span class="mu">Turno ${b.turn_no} · ${canMove?'tocca a te':'tocca all’avversario'}</span></div></div>
+      <div class="mu" style="margin:8px 0">Scadenza turno: ${b.turn_deadline?new Date(b.turn_deadline).toLocaleTimeString('it-IT'):'—'} · Puntata: ${fmt(+b.stake||0)} ciascuno</div>
+      ${canMove?`<div class="grid">${[['light','Attacco leggero · 6 EN'],['heavy','Attacco pesante · 22 EN'],['special','Speciale · 40 EN'],['defend','Difesa'],['counter','Contrattacco · 10 EN']].map(([m,t])=>`<button data-bmove="${m}" data-bid="${b.id}" data-turn="${b.turn_no}">${t}</button>`).join('')}</div>`:''}
+      <details style="margin-top:10px"><summary>Registro del duello</summary>${logs.slice(-12).map(x=>`<div class="row"><span>${x.actor===idx?'Tu':'Avversario'} · ${esc(x.move)} ${x.dmg?`· ${x.dmg} danni`:''}</span><span class="mu">${esc(x.note||'')}</span></div>`).join('')||'<div class="mu">Nessuna mossa ancora.</div>'}</details>
+      <button data-brefresh="${b.id}" style="margin-top:8px">Aggiorna duello</button>
+      ${b.result?`<div class="mu" style="margin-top:8px">${esc(b.result)} · ${b.winner===me?'Hai vinto':b.winner?'Hai perso':'Pareggio'}</div>`:''}
+      </div>`:
+      b.status==='pending'&&!mine?`<div class="mu">Puntata richiesta: ${fmt(+b.stake||0)} · scade ${new Date(b.expires_at).toLocaleString('it-IT')}</div><div class="grid"><button class="pri" data-baccept="${b.id}">ACCETTA</button><button data-bdecline="${b.id}">Rifiuta</button></div>`:
+      b.status==='pending'&&mine?`<div class="mu">In attesa di @${esc(nm(other))} · puntata ${fmt(+b.stake||0)}</div><button data-bcancel="${b.id}">Annulla sfida</button>`:
+      `<div class="mu">${b.result?esc(b.result):'Duello terminato'} · Puntata ${fmt(+b.stake||0)}</div>`}
+    </div>`;
+  }).join('');
+  return `<div class="card"><h2>⚔️ Aura Battle</h2><p class="mu">Duelli a turni: HP, energia e statistiche indipendenti dal patrimonio. Le puntate sono Aura virtuali.</p>
+    <input id="bopp" placeholder="Username avversario" autocomplete="off">
+    <div class="grid"><select id="bmode"><option value="friendly">Amichevole · senza puntata</option><option value="competitive">Competitiva · puntata facoltativa</option></select>
+    <select id="bdur"><option value="quick">Rapido · 1:30</option><option value="standard" selected>Standard · 2:30</option><option value="competitive">Esteso · 3:30</option></select></div>
+    <input id="bstake" type="number" min="0" placeholder="Puntata per giocatore (0 = gratis)">
+    <div class="mu">Saldo: ${fmt(bal(me))}. In modalità amichevole la puntata deve essere zero. In competitiva puoi anche giocare gratis.</div>
+    <button class="pri" id="bcreate">INVIA SFIDA</button></div>
+    <div class="card"><h2>I tuoi duelli</h2><button id="bload">Aggiorna elenco</button></div>${rows||'<div class="card mu">Non hai ancora duelli. Sfida qualcuno per iniziare.</div>'}`;
+};
+V.court=()=>{
+  const rows=CC.items.map(c=>{
+    const mine=c.author===me,target=c.defendant===me,open=c.status==='open',yes=+c.weight_a||0,no=+c.weight_b||0;
+    const remaining=Math.max(0,new Date(c.closes_at)-Date.now());
+    const time=remaining?Math.ceil(remaining/60000)+' min': 'votazione in chiusura';
+    return `<div class="card" id="court-${c.id}">
+      <div class="row"><div><b>${esc(c.title)}</b><div class="mu">Proposta di @${esc(c.author_name||nm(c.author))} · contro @${esc(c.defendant_name||nm(c.defendant))}</div></div><span class="pill">${open?'Votazione aperta':esc(c.status)}</span></div>
+      <p>${esc(c.summary)}</p><div class="grid"><div>Penalità proposta<b>${fmt(+c.penalty_amount||0)}</b></div><div>Voti<b>${c.votes_count||0} / ${c.quorum_required||'—'}</b></div><div>Favorevoli<b>${yes}</b></div><div>Contrari<b>${no}</b></div></div>
+      <div class="mu">Tempo: ${time}${c.evidence_url?` · <a href="${esc(c.evidence_url)}" target="_blank" rel="noopener">Apri prove</a>`:''}</div>
+      ${open&&!mine&&!target&&!c.my_vote?`<div class="grid" style="margin-top:10px"><button class="pri" data-cvote="A" data-cid="${c.id}">FAVOREVOLE</button><button data-cvote="B" data-cid="${c.id}">CONTRARIO</button></div>`:c.my_vote?`<div class="mu">Hai votato: ${c.my_vote==='A'?'favorevole':'contrario'}</div>`:''}
+      ${!open&&target&&c.status==='closed'&&c.penalty_applied?`<button data-cap="${c.id}" style="margin-top:8px">Presenta ricorso</button>`:''}
+      ${c.ruling?`<div class="mu" style="margin-top:8px">${esc(c.ruling)}</div>`:''}
+    </div>`;
+  }).join('');
+  return `<div class="card"><h2>⚖️ Community Court</h2><p class="mu">Una proposta può chiedere una penalità in Aura a un utente. Votazione di 15 minuti, quorum pari al 25% degli account registrati e un voto per account. Proponente e destinatario non votano.</p>
+    <input id="ctarget" placeholder="Username dell’utente coinvolto" autocomplete="off">
+    <input id="camount" type="number" min="1" placeholder="Aura da sottrarre">
+    <textarea id="creason" rows="3" maxlength="600" placeholder="Motivazione obbligatoria (10–600 caratteri)"></textarea>
+    <input id="cevidence" maxlength="1000" placeholder="Link alle prove (facoltativo)">
+    <div class="mu">Puoi creare massimo 3 proposte nelle ultime 24 ore. Le decisioni approvate vengono registrate nello storico. Un ricorso può essere presentato dal destinatario.</div>
+    <button class="pri" id="ccreate">PRESENTA PROPOSTA</button></div>
+    <div class="card"><h2>Registro dei casi</h2><button id="cload">Aggiorna casi</button></div>${rows||'<div class="card mu">Nessuna proposta disponibile.</div>'}`;
+};
+async function wireHub(){
+  if(view==='battle'){
+    const refreshBattle=async()=>{await loadBattle();if(view==='battle')paint()};
+    $('#bload')?.addEventListener('click',refreshBattle);
+    $('#bcreate')?.addEventListener('click',async()=>{
+      const username=$('#bopp').value.trim().replace(/^@/,'').toLowerCase();
+      const opp=ids().find(i=>nm(i).toLowerCase()===username);
+      const mode=$('#bmode').value,dur=$('#bdur').value,stake=Math.max(0,Math.floor(+$('#bstake').value||0));
+      if(!opp)return toast('Username non trovato');if(opp===me)return toast('Non puoi sfidare te stesso');
+      if(mode==='friendly'&&stake!==0)return toast('Le sfide amichevoli non prevedono puntate');
+      if(stake>bal(me))return toast('Saldo insufficiente');
+      const{data,error}=await sb.rpc('battle_challenge',{p_opp:opp,p_mode:mode,p_dur:dur,p_stake:stake,p_key:crypto.randomUUID(),p_class:'balanced'});
+      if(error)return toast('Sfida non inviata: '+hubMsg(error));
+      toast('Sfida inviata!');await loadBattle();paint();
+    });
+    document.querySelectorAll('[data-baccept]').forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await sb.rpc('battle_respond',{p_id:b.dataset.baccept,p_accept:true});if(error)toast(hubMsg(error));else toast('Duello iniziato');await loadBattle();paint()});
+    document.querySelectorAll('[data-bdecline]').forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc('battle_respond',{p_id:b.dataset.bdecline,p_accept:false});if(error)toast(hubMsg(error));else toast('Sfida rifiutata');await loadBattle();paint()});
+    document.querySelectorAll('[data-bcancel]').forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc('battle_cancel',{p_id:b.dataset.bcancel});if(error)toast(hubMsg(error));else toast('Sfida annullata');await loadBattle();paint()});
+    document.querySelectorAll('[data-bmove]').forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await sb.rpc('battle_move',{bid:b.dataset.bid,p_turn:+b.dataset.turn,p_move:b.dataset.bmove});if(error)toast(hubMsg(error));else toast('Mossa eseguita');await loadBattle();paint()});
+    document.querySelectorAll('[data-brefresh]').forEach(b=>b.onclick=refreshBattle);
+  }
+  if(view==='court'){
+    $('#cload')?.addEventListener('click',async()=>{await loadCourt();paint()});
+    const ccreate=$('#ccreate');ccreate?.addEventListener('click',async()=>{
+      const username=$('#ctarget').value.trim().replace(/^@/,'').toLowerCase();
+      const target=ids().find(i=>nm(i).toLowerCase()===username),amount=Math.floor(($('#camount').value));
+      const reason=$('#creason').value.trim(),evidence=$('#cevidence').value.trim();
+      if(!target)return toast('Utente coinvolto non trovato');if(target===me)return toast('Non puoi proporre una penalità per te stesso');
+      if(!(amount>0))return toast('Inserisci una quantità valida');if(reason.length<10)return toast('Motivazione troppo breve');
+      ccreate.disabled=true;
+      const{data,error}=await sb.rpc('court_open_penalty',{p_def:target,p_amount:amount,p_reason:reason,p_evidence:evidence||null,p_key:crypto.randomUUID()});
+      if(error)toast('Proposta non creata: '+hubMsg(error));else{toast('Proposta pubblicata');await loadCourt();paint()}
+      ccreate.disabled=false;
+    });
+    document.querySelectorAll('[data-cvote]').forEach(b=>b.onclick=async()=>{b.disabled=true;const{error}=await sb.rpc('court_vote',{p_case:b.dataset.cid,p_side:b.dataset.cvote,p_comment:null});if(error)toast(hubMsg(error));else toast('Voto registrato');await loadCourt();paint()});
+    document.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const reason=prompt('Motivo del ricorso (minimo 10 caratteri):');if(!reason||reason.trim().length<10)return;const{error}=await sb.rpc('court_appeal',{p_case:b.dataset.cap,p_reason:reason.trim()});if(error)toast(hubMsg(error));else toast('Ricorso inviato');});
+  }
+}
+
+const wireBase=wire;
+function wire(){wireBase();wireHub()}
+
 function render(){let h=location.hash.slice(1);mk=null;if(h.startsWith('market-')){mk=h.slice(7).toUpperCase();h='market'}un=null;if(h.startsWith('user-')){un=decodeURIComponent(h.slice(5));h='user'}cp=null;if(h.startsWith('corp-')){cp=h.slice(5).toUpperCase();h='corp'}sid=null;if(h.startsWith('statement-')){sid=h.slice(10);h='statement'}view=h;if(!V[view])view='home';
 $('#nav').innerHTML=TABS.concat(FS&&FS.is_admin?[['fadmin','▤','Admin Fiscale']]:[]).map(t=>`<a href="#${t[0]}" class="${t[0]===view?'on':''}"><span>${t[1]}</span>${t[2]}</a>`).join('');
-paint();if(view==='market'||view==='portfolio')loadMarket();if(['fiscal','statement','fadmin'].includes(view))loadFiscal();if(view==='wallet')visit('wallet');if(view==='market')visit('markets');if(['corps','corp'].includes(view))loadCorps();if(view==='titles')loadTitles();if(view==='fadmin')loadAdminEcon();if(['social','user'].includes(view))loadSocial();if(view==='rewards')loadRewards();if(['market','portfolio'].includes(view))loadOrders()}
+paint();if(view==='battle')loadBattle().then(()=>{if(view==='battle')paint()});if(view==='court')loadCourt().then(()=>{if(view==='court')paint()});if(view==='market'||view==='portfolio')loadMarket();if(['fiscal','statement','fadmin'].includes(view))loadFiscal();if(view==='wallet')visit('wallet');if(view==='market')visit('markets');if(['corps','corp'].includes(view))loadCorps();if(view==='titles')loadTitles();if(view==='fadmin')loadAdminEcon();if(['social','user'].includes(view))loadSocial();if(view==='rewards')loadRewards();if(['market','portfolio'].includes(view))loadOrders()}
 function paint(){$('#app').innerHTML=V[view]();wire();evBar();const el=$('#bal');if(el&&anim){const nv=bal(me);if(lastB!==undefined&&lastB!==nv){const f=lastB,t0=performance.now();(function st(t){const k=Math.min(1,(t-t0)/700);el.textContent=fmt(f+(nv-f)*k);if(k<1)requestAnimationFrame(st)})(t0)}lastB=nv}}
 function onData(){if(ready<3||!me)return;if(view==='donate'&&document.activeElement?.tagName==='INPUT'){const b=$('#bal');if(b)b.textContent=fmt(bal(me));return}render()}
 function authScr(){$('#nav').innerHTML='';$('#out').hidden=true;$('#app').innerHTML=`<div class="card"><h2>Accedi ad AURAX</h2><div class="mu">Your aura. Your capital. L’aura è una valuta puramente ludica, senza valore reale.</div>
@@ -446,791 +581,4 @@ ch=sb.channel('aurax').on('postgres_changes',{event:'*',schema:'public',table:'w
 sb.auth.onAuthStateChange((ev,s)=>{if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(ev))setTimeout(()=>start(s),0)});
 $('#out').onclick=()=>sb.auth.signOut();
 setInterval(()=>{if(me&&ready>2&&!document.hidden)refresh().then(onData).catch(()=>{})},30000)})();
-
-/* ==========================================================
-   AURAX HUB — ESTENSIONE FRONTEND
-   PARTE 1/3 — INTERFACCIA E PAGINE
-   ========================================================== */
-
-TABS.push(
-  ['battle', '⚔️', 'Aura Battle'],
-  ['court', '⚖️', 'Community Court']
-);
-
-let HUB = {
-  battles: [],
-  cases: [],
-  logs: {},
-  loading: false
-};
-
-const hubDate = d =>
-  d ? new Date(d).toLocaleString('it-IT', {
-    dateStyle: 'short',
-    timeStyle: 'short'
-  }) : '—';
-
-const hubUser = id =>
-  id === me ? 'Tu' : '@' + nm(id);
-
-const hubStatus = s => ({
-  pending: 'In attesa',
-  active: 'In corso',
-  finished: 'Terminata',
-  declined: 'Rifiutata',
-  cancelled: 'Annullata',
-  expired: 'Scaduta',
-  open: 'In votazione',
-  approved: 'Approvata',
-  rejected: 'Respinta',
-  dismissed: 'Archiviata'
-}[s] || s);
-
-V.battle = function () {
-  const incoming = HUB.battles.filter(
-    b => b.opponent === me && b.status === 'pending'
-  );
-
-  const active = HUB.battles.filter(
-    b => b.status === 'active'
-  );
-
-  const mine = HUB.battles.filter(
-    b => b.challenger === me || b.opponent === me
-  );
-
-  return `
-  <div class="card">
-    <h2>⚔️ Aura Battle</h2>
-    <div class="mu">
-      Sfida altri utenti in combattimenti strategici.
-      Le statistiche di combattimento sono indipendenti
-      dal tuo patrimonio.
-    </div>
-    <div class="grid">
-      <div>Partite<b>${mine.length}</b></div>
-      <div>In corso<b>${active.length}</b></div>
-      <div>In arrivo<b>${incoming.length}</b></div>
-    </div>
-    <button class="pri" id="hub_refresh_battle">
-      AGGIORNA PARTITE
-    </button>
-  </div>
-
-  <div class="card">
-    <h2>Nuova sfida</h2>
-
-    <label>Username avversario</label>
-    <input id="hub_b_opp" placeholder="Username">
-
-    <label>Modalità</label>
-    <select id="hub_b_mode">
-      <option value="friendly">Amichevole — senza puntata</option>
-      <option value="competitive">Competitiva</option>
-    </select>
-
-    <label>Durata</label>
-    <select id="hub_b_duration">
-      <option value="quick">Rapida — 90 secondi</option>
-      <option value="standard">Standard — 150 secondi</option>
-      <option value="competitive">Lunga — 210 secondi</option>
-    </select>
-
-    <label>Puntata in Aura</label>
-    <input id="hub_b_stake" type="number"
-      min="0" value="0" inputmode="numeric">
-
-    <label>Classe combattente</label>
-    <select id="hub_b_class">
-      <option value="balanced">Balanced</option>
-      <option value="striker">Striker</option>
-      <option value="guardian">Guardian</option>
-      <option value="phantom">Phantom</option>
-    </select>
-
-    <button class="pri" id="hub_b_create">
-      INVIA SFIDA
-    </button>
-    <div class="mu" style="font-size:12px;margin-top:8px">
-      Le sfide amichevoli non prevedono puntate.
-      In modalità competitiva la puntata è facoltativa.
-    </div>
-  </div>
-
-  ${incoming.length ? `
-    <div class="card">
-      <h2>Sfide ricevute</h2>
-      ${incoming.map(b => `
-        <div class="row">
-          <div>
-            <b>${hubUser(b.challenger)}</b>
-            <div class="mu">
-              ${b.duration} · ${fmt(+b.stake)} Aura
-            </div>
-          </div>
-          <div class="chips">
-            <button data-hub-accept="${b.id}">Accetta</button>
-            <button data-hub-decline="${b.id}">Rifiuta</button>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  ` : ''}
-
-  <div class="card">
-    <h2>Le tue partite</h2>
-    ${mine.length ? mine.map(b => `
-      <div class="row">
-        <div>
-          <b>${hubUser(
-            b.challenger === me ? b.opponent : b.challenger
-          )}</b>
-          <div class="mu">
-            ${hubStatus(b.status)} · ${b.mode}
-            · ${fmt(+b.stake)} Aura
-          </div>
-          <div class="mu">${hubDate(b.created_at)}</div>
-        </div>
-        <span class="pill">${hubStatus(b.status)}</span>
-      </div>
-      ${b.status === 'active' ? `
-        <div class="card">
-          <h2>Combattimento</h2>
-          <div class="grid">
-            <div>
-              HP tuoi
-              <b>${b.hp[b.challenger === me ? 0 : 1]}</b>
-            </div>
-            <div>
-              HP avversario
-              <b>${b.hp[b.challenger === me ? 1 : 0]}</b>
-            </div>
-            <div>
-              Energia tua
-              <b>${b.en[b.challenger === me ? 0 : 1]}</b>
-            </div>
-            <div>
-              Turno
-              <b>${b.turn_no}</b>
-            </div>
-          </div>
-
-          <div class="mu">
-            ${b.turn_actor === (b.challenger === me ? 1 : 2)
-              ? 'È il tuo turno!'
-              : 'Turno dell’avversario'}
-          </div>
-
-          ${b.turn_actor === (b.challenger === me ? 1 : 2)
-            ? `
-              <div class="chips">
-                <button data-hub-move="light"
-                  data-hub-id="${b.id}"
-                  data-hub-turn="${b.turn_no}">Attacco leggero</button>
-                <button data-hub-move="heavy"
-                  data-hub-id="${b.id}"
-                  data-hub-turn="${b.turn_no}">Attacco pesante</button>
-                <button data-hub-move="special"
-                  data-hub-id="${b.id}"
-                  data-hub-turn="${b.turn_no}">Speciale</button>
-                <button data-hub-move="defend"
-                  data-hub-id="${b.id}"
-                  data-hub-turn="${b.turn_no}">Difesa</button>
-                <button data-hub-move="counter"
-                  data-hub-id="${b.id}"
-                  data-hub-turn="${b.turn_no}">Contrattacco</button>
-              </div>
-            ` : ''}
-          <button data-hub-refresh-one="${b.id}">
-            Aggiorna combattimento
-          </button>
-          <button data-hub-surrender="${b.id}">
-            Abbandona partita
-          </button>
-        </div>
-      ` : ''}
-      ${b.status === 'pending' && b.challenger === me ? `
-        <button data-hub-cancel="${b.id}">
-          Annulla sfida
-        </button>
-      ` : ''}
-    `).join('') : '<div class="mu">Non hai ancora giocato.</div>'}
-  </div>
-  `;
-};
-
-V.court = function () {
-  const open = HUB.cases.filter(c => c.status === 'open');
-
-  return `
-  <div class="card">
-    <h2>⚖️ Community Court</h2>
-    <div class="mu">
-      Sistema di voto comunitario per valutare proposte
-      di sanzione sugli utenti.
-    </div>
-    <div class="grid">
-      <div>Casi aperti<b>${open.length}</b></div>
-      <div>Proposte totali<b>${HUB.cases.length}</b></div>
-    </div>
-    <button class="pri" id="hub_refresh_court">
-      AGGIORNA
-    </button>
-  </div>
-
-  <div class="card">
-    <h2>Nuova proposta</h2>
-
-    <label>Username destinatario</label>
-    <input id="hub_c_target" placeholder="Username">
-
-    <label>Importo della sanzione</label>
-    <input id="hub_c_amount" type="number"
-      min="1" inputmode="numeric"
-      placeholder="Aura da detrarre">
-
-    <label>Motivazione</label>
-    <textarea id="hub_c_reason" maxlength="600"
-      placeholder="Spiega il motivo della proposta..."
-      style="width:100%;min-height:100px"></textarea>
-
-    <label>Link alle prove (facoltativo)</label>
-    <input id="hub_c_evidence"
-      placeholder="https://...">
-
-    <button class="pri" id="hub_c_create">
-      PRESENTA PROPOSTA
-    </button>
-
-    <div class="mu" style="font-size:12px;margin-top:8px">
-      Il voto dura 15 minuti. Serve il quorum del 25%
-      degli account registrati. Autore e destinatario
-      non possono votare.
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Proposte della community</h2>
-    ${HUB.cases.length ? HUB.cases.map(c => `
-      <div class="card">
-        <div class="row">
-          <b>${hubUser(c.proposer)} → ${hubUser(c.target)}</b>
-          <span class="pill">${hubStatus(c.status)}</span>
-        </div>
-        <div class="big" style="font-size:24px">
-          ${fmt(+c.penalty_amount)} Aura
-        </div>
-        <p>${esc(c.reason)}</p>
-
-        ${c.evidence_url ? `
-          <a href="${esc(c.evidence_url)}"
-             target="_blank" rel="noopener">
-            Visualizza prove
-          </a>
-        ` : ''}
-
-        <div class="grid">
-          <div>Favorevoli<b>${c.votes_yes}</b></div>
-          <div>Contrari<b>${c.votes_no}</b></div>
-          <div>Voti richiesti<b>${c.quorum_required}</b></div>
-          <div>Voti totali<b>${c.votes_count}</b></div>
-        </div>
-
-        <div class="mu">
-          Chiusura: ${hubDate(c.closes_at)}
-        </div>
-
-        ${c.status === 'open'
-          && me !== c.proposer
-          && me !== c.target
-          && !c.my_vote ? `
-          <div class="chips">
-            <button data-hub-vote="yes"
-              data-hub-case="${c.id}">Favorevole</button>
-            <button data-hub-vote="no"
-              data-hub-case="${c.id}">Contrario</button>
-          </div>
-        ` : ''}
-
-        ${c.my_vote ? `
-          <div class="mu">Hai votato: ${c.my_vote}</div>
-        ` : ''}
-
-        ${c.status === 'approved' && c.target === me
-          && c.penalty_applied ? `
-          <button data-hub-appeal="${c.id}">
-            Presenta ricorso
-          </button>
-        ` : ''}
-
-        ${c.result ? `
-          <div class="mu">${esc(c.result)}</div>
-        ` : ''}
-      </div>
-    `).join('') : '<div class="mu">Nessuna proposta presente.</div>'}
-  </div>
-  `;
-};
-
-/* ==========================================================
-   AURAX HUB — PARTE 2/3
-   FUNZIONI DATABASE
-   ========================================================== */
-
-/* Generatore chiavi idempotenti */
-function hubKey() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = Math.random() * 16 | 0;
-    return (c === 'x' ? r : (r & 3 | 8)).toString(16);
-  });
-}
-
-/* Ricerca username tra gli utenti caricati */
-function hubFindUser(username) {
-  const wanted = String(username || '')
-    .trim()
-    .replace(/^@/, '')
-    .toLowerCase();
-
-  if (!wanted) return null;
-
-  return ids().find(id =>
-    String(nm(id)).trim().replace(/^@/, '').toLowerCase() === wanted
-  ) || null;
-}
-
-/* Chiamata RPC centralizzata */
-async function hubRpc(name, args, successMessage) {
-  try {
-    const { data, error } = await sb.rpc(name, args);
-
-    if (error) {
-      console.error('[AURAX HUB]', name, error);
-      toast(error.message || 'Operazione non riuscita');
-      return { ok: false, data: null };
-    }
-
-    if (successMessage) toast(successMessage);
-
-    return { ok: true, data };
-  } catch (error) {
-    console.error('[AURAX HUB]', name, error);
-    toast('Errore di connessione');
-    return { ok: false, data: null };
-  }
-}
-
-/* ==========================================================
-   AURA BATTLE — CARICAMENTO
-   ========================================================== */
-
-async function loadBattle() {
-  if (!me || !sb) return;
-
-  const { data, error } = await sb
-    .from('battles')
-    .select('*')
-    .or(`challenger.eq.${me},opponent.eq.${me}`)
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (error) {
-    console.error('Aura Battle:', error);
-    toast('Errore caricamento Aura Battle');
-    return;
-  }
-
-  HUB.battles = data || [];
-
-  if (view === 'battle') paint();
-}
-
-async function loadBattleLog(id) {
-  const { data, error } = await sb
-    .from('battle_log')
-    .select('*')
-    .eq('battle_id', id)
-    .order('ts', { ascending: true });
-
-  if (error) {
-    console.error('Battle log:', error);
-    return [];
-  }
-
-  HUB.logs[id] = data || [];
-  return HUB.logs[id];
-}
-
-/* ==========================================================
-   AURA BATTLE — CREAZIONE SFIDA
-   ========================================================== */
-
-async function hubCreateBattle() {
-  const opponent = hubFindUser($('#hub_b_opp')?.value);
-  const mode = $('#hub_b_mode')?.value;
-  const duration = $('#hub_b_duration')?.value;
-  const fighterClass = $('#hub_b_class')?.value;
-  const stake = Number($('#hub_b_stake')?.value || 0);
-
-  if (!opponent) return toast('Utente non trovato');
-  if (opponent === me) return toast('Non puoi sfidare te stesso');
-
-  if (!Number.isSafeInteger(stake) || stake < 0) {
-    return toast('Puntata non valida');
-  }
-
-  if (mode === 'friendly' && stake !== 0) {
-    return toast('Le sfide amichevoli non prevedono puntate');
-  }
-
-  if (!['friendly', 'competitive'].includes(mode)) {
-    return toast('Modalità non valida');
-  }
-
-  if (!['quick', 'standard', 'competitive'].includes(duration)) {
-    return toast('Durata non valida');
-  }
-
-  if (!['balanced', 'striker', 'guardian', 'phantom'].includes(fighterClass)) {
-    return toast('Classe non valida');
-  }
-
-  const result = await hubRpc('battle_challenge', {
-    p_opp: opponent,
-    p_mode: mode,
-    p_dur: duration,
-    p_stake: stake,
-    p_key: hubKey(),
-    p_class: fighterClass
-  }, 'Sfida inviata!');
-
-  if (result.ok) {
-    await loadBattle();
-    await refresh();
-  }
-}
-
-/* ==========================================================
-   AURA BATTLE — ACCETTA / RIFIUTA
-   ========================================================== */
-
-async function hubRespondBattle(id, accept) {
-  const result = await hubRpc('battle_respond', {
-    bid: id,
-    p_accept: accept
-  }, accept ? 'Sfida accettata!' : 'Sfida rifiutata');
-
-  if (result.ok) {
-    await loadBattle();
-    await refresh();
-  }
-}
-
-/* ==========================================================
-   AURA BATTLE — ANNULLA / RESA
-   ========================================================== */
-
-async function hubCancelBattle(id, surrender = false) {
-  const message = surrender
-    ? 'Vuoi abbandonare il combattimento?'
-    : 'Vuoi annullare questa sfida?';
-
-  if (!confirm(message)) return;
-
-  const result = await hubRpc('battle_cancel', {
-    bid: id
-  }, surrender ? 'Partita abbandonata' : 'Sfida annullata');
-
-  if (result.ok) {
-    await loadBattle();
-    await refresh();
-  }
-}
-
-/* ==========================================================
-   AURA BATTLE — MOSSE
-   ========================================================== */
-
-async function hubBattleMove(id, turn, move) {
-  const allowed = ['light', 'heavy', 'special', 'defend', 'counter'];
-
-  if (!allowed.includes(move)) {
-    return toast('Mossa non valida');
-  }
-
-  const result = await hubRpc('battle_move', {
-    bid: id,
-    p_turn: Number(turn),
-    p_move: move
-  }, 'Mossa inviata');
-
-  if (result.ok) {
-    await loadBattle();
-    await loadBattleLog(id);
-  }
-}
-
-/* ==========================================================
-   COMMUNITY COURT — CARICAMENTO
-   ========================================================== */
-
-async function loadCourt() {
-  if (!me || !sb) return;
-
-  const { data, error } = await sb
-    .from('court_cases_v')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(100);
-
-  if (error) {
-    console.error('Community Court:', error);
-    toast('Errore caricamento Community Court');
-    return;
-  }
-
-  HUB.cases = (data || []).map(c => ({
-    ...c,
-    proposer: c.author,
-    target: c.defendant,
-    reason: c.summary,
-    votes_yes: Number(c.weight_a || 0),
-    votes_no: Number(c.weight_b || 0),
-
-    my_vote: c.my_vote === 'A'
-      ? 'Favorevole'
-      : c.my_vote === 'B'
-        ? 'Contrario'
-        : null,
-
-    result: c.ruling,
-
-    status: c.penalty_applied
-      ? 'approved'
-      : c.status === 'closed' && c.winner_side === 'B'
-        ? 'rejected'
-        : c.status
-  }));
-
-  if (view === 'court') paint();
-}
-
-/* ==========================================================
-   COMMUNITY COURT — NUOVA PROPOSTA
-   ========================================================== */
-
-async function hubCreateCourtCase() {
-  const target = hubFindUser($('#hub_c_target')?.value);
-  const amount = Number($('#hub_c_amount')?.value);
-  const reason = $('#hub_c_reason')?.value.trim();
-  const evidence = $('#hub_c_evidence')?.value.trim();
-
-  if (!target) return toast('Utente non trovato');
-  if (target === me) return toast('Non puoi proporre una sanzione contro te stesso');
-
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
-    return toast('Importo non valido');
-  }
-
-  if (!reason || reason.length < 10 || reason.length > 600) {
-    return toast('Motivazione: minimo 10, massimo 600 caratteri');
-  }
-
-  if (evidence && evidence.length > 1000) {
-    return toast('Link troppo lungo');
-  }
-
-  const result = await hubRpc('court_open_penalty', {
-    p_def: target,
-    p_amount: amount,
-    p_reason: reason,
-    p_evidence: evidence || null,
-    p_key: hubKey()
-  }, 'Proposta presentata');
-
-  if (result.ok) {
-    $('#hub_c_target').value = '';
-    $('#hub_c_amount').value = '';
-    $('#hub_c_reason').value = '';
-    $('#hub_c_evidence').value = '';
-
-    await loadCourt();
-  }
-}
-
-/* ==========================================================
-   COMMUNITY COURT — VOTAZIONE
-   ========================================================== */
-
-async function hubVote(caseId, side) {
-  if (!['A', 'B'].includes(side)) {
-    return toast('Voto non valido');
-  }
-
-  const result = await hubRpc('court_vote', {
-    p_case: caseId,
-    p_side: side,
-    p_comment: null
-  }, side === 'A' ? 'Voto favorevole registrato' : 'Voto contrario registrato');
-
-  if (result.ok) await loadCourt();
-}
-
-/* ==========================================================
-   COMMUNITY COURT — RICORSO
-   ========================================================== */
-
-async function hubAppeal(caseId) {
-  const reason = prompt('Motivazione del ricorso (10–600 caratteri):');
-
-  if (reason === null) return;
-
-  const clean = reason.trim();
-
-  if (clean.length < 10 || clean.length > 600) {
-    return toast('Motivazione non valida');
-  }
-
-  const result = await hubRpc('court_appeal', {
-    p_case: caseId,
-    p_reason: clean
-  }, 'Ricorso presentato');
-
-  if (result.ok) await loadCourt();
-}
-
-/* ==========================================================
-   COLLEGAMENTO EVENTI INTERFACCIA
-   ========================================================== */
-
-function wireHub() {
-  $('#hub_refresh_battle')?.addEventListener('click', loadBattle);
-  $('#hub_b_create')?.addEventListener('click', hubCreateBattle);
-
-  document.querySelectorAll('[data-hub-accept]').forEach(button => {
-    button.onclick = () =>
-      hubRespondBattle(button.dataset.hubAccept, true);
-  });
-
-  document.querySelectorAll('[data-hub-decline]').forEach(button => {
-    button.onclick = () =>
-      hubRespondBattle(button.dataset.hubDecline, false);
-  });
-
-  document.querySelectorAll('[data-hub-cancel]').forEach(button => {
-    button.onclick = () =>
-      hubCancelBattle(button.dataset.hubCancel);
-  });
-
-  document.querySelectorAll('[data-hub-surrender]').forEach(button => {
-    button.onclick = () =>
-      hubCancelBattle(button.dataset.hubSurrender, true);
-  });
-
-  document.querySelectorAll('[data-hub-move]').forEach(button => {
-    button.onclick = () =>
-      hubBattleMove(
-        button.dataset.hubId,
-        button.dataset.hubTurn,
-        button.dataset.hubMove
-      );
-  });
-
-  document.querySelectorAll('[data-hub-refresh-one]').forEach(button => {
-    button.onclick = async () => {
-      await loadBattleLog(button.dataset.hubRefreshOne);
-      await loadBattle();
-    };
-  });
-
-  $('#hub_refresh_court')?.addEventListener('click', loadCourt);
-  $('#hub_c_create')?.addEventListener('click', hubCreateCourtCase);
-
-  document.querySelectorAll('[data-hub-vote]').forEach(button => {
-    button.onclick = () =>
-      hubVote(
-        button.dataset.hubCase,
-        button.dataset.hubVote === 'yes' ? 'A' : 'B'
-      );
-  });
-
-  document.querySelectorAll('[data-hub-appeal]').forEach(button => {
-    button.onclick = () =>
-      hubAppeal(button.dataset.hubAppeal);
-  });
-}
-
-/* ==========================================================
-   AURAX HUB — PARTE 3/3
-   INTEGRAZIONE CON IL SITO ORIGINALE
-   ========================================================== */
-
-/* Inizializza il contenitore dei log */
-HUB.logs = HUB.logs || {};
-
-/* Verifica che le pagine della Parte 1 esistano */
-if (typeof V.battle !== 'function') {
-  console.error('AURAX HUB: V.battle non definita');
-}
-
-if (typeof V.court !== 'function') {
-  console.error('AURAX HUB: V.court non definita');
-}
-
-/* Salva e avvolge il wire originale.
-   paint() continuerà a eseguire tutti i collegamenti originali. */
-
-const auraxWireOriginal = wire;
-
-wire = function () {
-  auraxWireOriginal();
-  wireHub();
-};
-
-/* Salva e avvolge render.
-   Le pagine Hub vengono caricate quando si entra nella sezione. */
-
-const auraxRenderOriginal = render;
-
-render = function () {
-  auraxRenderOriginal();
-
-  if (!me || !sb || ready < 3) return;
-
-  if (view === 'battle') {
-    loadBattle();
-  }
-
-  if (view === 'court') {
-    loadCourt();
-  }
-};
-
-/* Aggiornamento automatico ogni 7 secondi.
-   Non aggiorna mentre si sta scrivendo in un campo. */
-
-setInterval(() => {
-  if (!me || !sb || ready < 3 || document.hidden) return;
-
-  const active = document.activeElement;
-
-  if (
-    active &&
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)
-  ) {
-    return;
-  }
-
-  if (view === 'battle') {
-    loadBattle();
-  } else if (view === 'court') {
-    loadCourt();
-  }
-}, 7000);
-
-/* Conferma caricamento integrazione */
-console.info('AURAX HUB: frontend integrato');
-
 </script></body></html>
